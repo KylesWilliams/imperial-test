@@ -1,5 +1,5 @@
 local T = {}
-T.version = "0.1.0"
+T.version = "0.2.0"
 local unpack = unpack or table.unpack
 function T.equal(actual, expected, message)
     if actual ~= expected then
@@ -14,6 +14,7 @@ function T.raises(fn)
 end
 function T.mock(fn)
     local mock = {calls = {}}
+    function mock.reset() mock.calls = {} end
     mock.invoke = function(...)
         mock.calls[#mock.calls+1] = {n=select("#",...), ...}
         if fn then return fn(...) end
@@ -49,4 +50,40 @@ function T.report(result, write)
     write(string.format("%s: %d passed, %d failed",result.name,result.passed,result.failed))
     return result.failed==0
 end
+-- Structural comparison for plain Lua tables, including cyclic references.
+function T.deepEqual(actual, expected, message)
+    local left,right={},{}
+    local function compare(a,b)
+        if type(a)~=type(b) then return false end
+        if type(a)~="table" then return rawequal(a,b) end
+        if left[a] or right[b] then return left[a]==b and right[b]==a end
+        left[a],right[b]=b,a
+        for k,v in pairs(a) do
+            if not compare(v,rawget(b,k)) then return false end
+        end
+        for k in pairs(b) do if rawget(a,k)==nil then return false end end
+        return true
+    end
+    if not compare(actual,expected) then error(message or "tables differ",2) end
+end
+function T.near(actual, expected, tolerance)
+    tolerance=tolerance or 1e-9
+    assert(type(actual)=="number" and type(expected)=="number" and type(tolerance)=="number" and tolerance>=0 and tolerance<math.huge,"expected numbers and finite tolerance")
+    if not (math.abs(actual-expected)<=tolerance) then error("values differ beyond tolerance",2) end
+end
+-- JSON encoder for runner results only; no external dependency.
+local function jsonString(s)
+    return '"'..tostring(s):gsub('[%z\1-\31\\"]',function(c)
+        if c=='"' or c=='\\' then return '\\'..c end
+        return string.format("\\u%04x",string.byte(c))
+    end)..'"'
+end
+function T.json(result)
+    local rows={}
+    for _,c in ipairs(result.cases) do
+        rows[#rows+1]='{"name":'..jsonString(c.name)..',"passed":'..tostring(c.passed)..',"error":'..(c.error and jsonString(c.error) or "null")..'}'
+    end
+    return '{"name":'..jsonString(result.name)..',"passed":'..result.passed..',"failed":'..result.failed..',"cases":['..table.concat(rows,",")..']}'
+end
+
 return T
