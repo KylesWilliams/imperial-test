@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/KylesWilliams/imperial-test/actions/workflows/tests.yml/badge.svg)](https://github.com/KylesWilliams/imperial-test/actions)
 
-**v0.2.0 development preview · MIT · Lua 5.1 / GLua**
+**v0.3.0 development preview · MIT · Lua 5.1 / GLua**
 
 Small dependency-free test runner with assertions, per-case fixtures, function spies and structured results.
 
@@ -25,3 +25,7 @@ Independent project; no private Imperial server code included.
 ## Extended API
 
 Use `T.deepEqual(a,b)` for plain tables (table keys are compared by identity), `T.near(a,b,tolerance)` for floating point values, and `mock.reset()` to clear captured calls. `T.json(suite:run())` returns a JSON report with names, pass/fail counts, and errors. Ensure test names and error strings are UTF-8; review logs for secrets before sharing.
+
+## Scoped mocks and spies
+
+`T.withMock(table,key,replacement,callback,...)` replaces one raw table member during a synchronous callback, restores it on success or error, and preserves multiple return values. Avoid using this on live engine globals, asynchronous work or yielding callbacks. `T.spy(fn)` provides `invoke(...)`, `count()`, `calledWith(...)` (exact argument count and identity/value matching), and `reset()`. These helpers are not a sandbox and cannot undo other side effects of a test.
