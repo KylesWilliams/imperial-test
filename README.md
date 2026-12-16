@@ -1,21 +1,23 @@
 # Imperial Test
 
-**Status: Planning / pre-alpha. No working implementation or released package yet.**
+[![CI](https://github.com/KylesWilliams/imperial-test/actions/workflows/tests.yml/badge.svg)](https://github.com/KylesWilliams/imperial-test/actions)
 
-A lightweight GLua testing toolkit with assertions, fixtures, mocks and command-line reporting.
+**v0.1.0 development preview · MIT · Lua 5.1 / GLua**
 
-## Planned scope
+Small dependency-free test runner with assertions, per-case fixtures, function spies and structured results.
 
-- Assertions and isolated test cases
-- Setup, teardown and lightweight mocks
-- Machine-readable results and nonzero failure exit codes
+Run from the repository root: `lua5.1 tests/test_runner.lua` or `lua5.1 examples/basic.lua`.
 
-## First milestone
+```lua
+local T = dofile("lua/imperial_test/runner.lua")
+local suite = T.suite("example")
+suite.beforeEach = function(ctx) ctx.value = 2 end
+suite:test("double", function(ctx) T.equal(ctx.value * 2, 4) end)
+os.exit(T.report(suite:run()) and 0 or 1)
+```
 
-Example passing and failing suites report correctly under standalone Lua; GMod-specific behavior is documented and tested separately.
+For GMod, place the repository in garrysmod/addons/imperial-test; the autorun file exposes ImperialTest. Do not use os.exit in GMod. Use report or inspect the result table instead.
 
-See [ROADMAP.md](ROADMAP.md) for the implementation plan. Please do not treat this repository as an installable package until the first working preview is published and tested.
+Limitations: synchronous tests only; no automatic engine mocks, sandboxing, JSON serialization or game integration verification. CI is configured; consult Actions for actual results. See ROADMAP.md for future scope.
 
-Part of Imperial Open Source. Independent community project; not affiliated with Facepunch, Valve or Discord. No private Imperial server code or proprietary assets are included.
-
-Existing companion tools: [Model Tools](https://github.com/KylesWilliams/imperial-model-tools), [DevKit](https://github.com/KylesWilliams/imperial-devkit), [UI](https://github.com/KylesWilliams/imperial-ui).
+Independent project; no private Imperial server code included.
