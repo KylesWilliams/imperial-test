@@ -1,5 +1,5 @@
 local T = {}
-T.version = "0.2.0"
+T.version = "0.3.0"
 local unpack = unpack or table.unpack
 function T.equal(actual, expected, message)
     if actual ~= expected then
@@ -84,6 +84,37 @@ function T.json(result)
         rows[#rows+1]='{"name":'..jsonString(c.name)..',"passed":'..tostring(c.passed)..',"error":'..(c.error and jsonString(c.error) or "null")..'}'
     end
     return '{"name":'..jsonString(result.name)..',"passed":'..result.passed..',"failed":'..result.failed..',"cases":['..table.concat(rows,",")..']}'
+end
+
+
+-- Scoped replacement of table members, restored even when the callback errors.
+function T.withMock(target,key,replacement,callback,...)
+    assert(type(target)=="table" and key~=nil and type(callback)=="function","invalid mock arguments")
+    local original=rawget(target,key)
+    rawset(target,key,replacement)
+    local function pack(...) return {n=select("#",...),...} end
+    local result=pack(pcall(callback,...))
+    rawset(target,key,original)
+    if not result[1] then error(result[2],0) end
+    return unpack(result,2,result.n)
+end
+
+function T.spy(fn)
+    assert(fn==nil or type(fn)=="function","invalid spy callback")
+    local mock=T.mock(fn)
+    function mock.count() return #mock.calls end
+    function mock.calledWith(...)
+        local args={n=select("#",...),...}
+        for _,call in ipairs(mock.calls) do
+            if call.n==args.n then
+                local same=true
+                for i=1,args.n do if not rawequal(call[i],args[i]) then same=false break end end
+                if same then return true end
+            end
+        end
+        return false
+    end
+    return mock
 end
 
 return T
