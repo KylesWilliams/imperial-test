@@ -1,0 +1,5 @@
+local T=dofile("lua/imperial_test/runner.lua")
+local suite=T.suite("math")
+suite:test("addition",function() T.equal(2+2,4) end)
+suite:test("truth",function() T.truthy(true) end)
+os.exit(T.report(suite:run()) and 0 or 1)
